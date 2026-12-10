@@ -1,13 +1,15 @@
-"""WebDrave Smart Trade Pro (Hindi & English) — ₹0 Cost Local Server on 127.0.0.1:5000."""
+"""Floworx Smart Trade Pro (Hindi & English) — ₹0 Cost Local Server on 127.0.0.1:5000."""
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import logging
 import os
 import sys
 import threading
 import time
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from flask_cors import CORS
 
 from backend.database import (
@@ -34,6 +36,7 @@ from backend.market_data import (
 from backend.notifier import get_cached_snapshot, run_full_scan_and_process, start_background_scanner
 from backend.option_chain import fetch_option_chain_summary
 from backend.strategy_engine import analyze_stock_bundle, compute_world_market_bias
+from backend.universe import NSE_STOCKS
 
 _CUSTOM_LOCK = threading.Lock()
 _CUSTOM_CACHE: dict[str, tuple[float, dict]] = {}
@@ -50,9 +53,198 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 CORS(app)
 
 
+def _get_site_config() -> dict[str, str]:
+    site_url = os.environ.get("SITE_URL", "https://floworx.in").strip().rstrip("/") or "https://floworx.in"
+    return {
+        "site_url": site_url,
+        "adsense_client_id": os.environ.get("ADSENSE_CLIENT_ID", "").strip(),
+        "partner_demat_url": os.environ.get("PARTNER_DEMAT_URL", "").strip(),
+        "partner_broker_name": os.environ.get("PARTNER_BROKER_NAME", "SEBI-Registered Partner Broker").strip(),
+    }
+
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    cfg = _get_site_config()
+    return render_template("index.html", **cfg)
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    cfg = _get_site_config()
+    body = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        f"Sitemap: {cfg['site_url']}/sitemap.xml",
+        "",
+    ])
+    return Response(body, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    cfg = _get_site_config()
+    base = cfg["site_url"]
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    urls = [
+        (f"{base}/", "1.0", "always"),
+        (f"{base}/about", "0.8", "weekly"),
+        (f"{base}/privacy-policy", "0.5", "monthly"),
+        (f"{base}/terms", "0.5", "monthly"),
+    ]
+    for item in NSE_STOCKS:
+        tkr = item["symbol"].replace(".NS", "").upper()
+        urls.append((f"{base}/stock/{tkr}", "0.8", "hourly"))
+    items = "\n".join(
+        f"  <url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>"
+        for u, pr, cf in urls
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{items}\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
+
+
+@app.route("/llms.txt")
+def llms_txt():
+    cfg = _get_site_config()
+    base = cfg["site_url"]
+    body = f"""# Floworx Smart Trade Pro
+
+> Real-time NSE (National Stock Exchange of India) equity screener, intraday momentum scanner, option chain analyzer (Nifty 50, Bank Nifty & F&O), and multi-factor technical + fundamental audit platform.
+
+## Coverage & Geography
+- Primary Market: India (NSE Equities, Nifty 50, Bank Nifty, F&O Derivatives, Small/Mid/Large-Cap NSE stocks)
+- Currency: INR (₹)
+- Timezone: IST (Asia/Kolkata, 9:15 AM - 3:30 PM NSE market hours)
+- Website: {base}/
+
+## Core Analytical Capabilities
+- Multi-Timeframe Technical Screening (Daily 200/50 EMA, 1H 20 EMA, 15m VWAP, RSI 14, ADX 14, Pivot Levels, ORB)
+- Candlestick Structure & Volume Surge Detection (>= 1.8x 10-day average)
+- Anti-Trap Risk Gates (Sideways ADX < 20 guard, chasing spike filter, upper-wick rejection, circuit safety)
+- Corporate Fundamentals Snapshot (P/E, Sector P/E, Book Value, P/B, ROE, ROCE, Debt-to-Equity, Delivery %, Quarterly Sales/Profit)
+- Derivatives Context (Put-Call Ratio, Max Pain, Call Resistance OI, Put Support OI, ITM/ATM Strike Mapping)
+
+## Important Regulatory Disclaimer
+Floworx Smart Trade Pro is an automated software analytics and screening tool for educational and informational purposes only. It is NOT a SEBI-registered investment advisor or research analyst and does not issue buy/sell tips or guaranteed return advice.
+
+## Key Pages
+- Terminal Home: {base}/
+- About & Methodology: {base}/about
+- Privacy Policy: {base}/privacy-policy
+- Terms & SEBI Disclaimer: {base}/terms
+"""
+    return Response(body, mimetype="text/plain; charset=utf-8")
+
+
+@app.route("/ads.txt")
+def ads_txt():
+    pub_line = os.environ.get("ADSENSE_PUBLISHER_LINE", "").strip()
+    if pub_line:
+        return Response(pub_line + "\n", mimetype="text/plain")
+    return Response("# Configure ADSENSE_PUBLISHER_LINE env var once Google AdSense approves your custom domain.\n", mimetype="text/plain")
+
+
+@app.route("/about")
+def page_about():
+    cfg = _get_site_config()
+    body_html = """
+    <p><strong>Floworx Smart Trade Pro</strong> is an automated Indian equity and derivatives market analytics terminal built for NSE traders and investors. It scans over 120 NSE equities alongside Nifty 50, Bank Nifty, GIFT Nifty, India VIX, and 9 NSE sector indices.</p>
+    <h2 class="text-lg font-bold text-white pt-2">Multi-Factor Audit Methodology</h2>
+    <ul class="list-disc pl-5 space-y-1.5">
+      <li><strong>Multi-Timeframe Trend:</strong> Aligns Daily 200/50 EMA, 1-hour 20 EMA, and 15-minute VWAP intraday structure.</li>
+      <li><strong>Momentum &amp; Trend Strength:</strong> Evaluates RSI(14), ADX(14), candlestick rejection patterns, and volume surge ratio against 10-day averages.</li>
+      <li><strong>Anti-Trap Risk Filters:</strong> Automatically flags sideways low-ADX regimes, chasing spikes, upper-wick reversals, and circuit-locked illiquid counters.</li>
+      <li><strong>Valuation &amp; Delivery Snapshot:</strong> Displays Stock P/E vs Sector P/E, P/B, Book Value, ROE, ROCE, Debt-to-Equity, Delivery %, and quarterly revenue trends.</li>
+      <li><strong>Derivatives Context:</strong> Summarizes Put-Call Ratio (PCR), Max Pain, OI support/resistance walls, and ITM/ATM strike mapping.</li>
+    </ul>
+    <h2 class="text-lg font-bold text-white pt-2">Compliance Notice</h2>
+    <p>Floworx Smart Trade Pro is strictly a software screening tool. We are not SEBI-registered investment advisors or research analysts. Consult a SEBI-registered financial advisor prior to placing any live trades.</p>
+    """
+    return render_template(
+        "page.html",
+        page_title="About Floworx Smart Trade Pro",
+        eyebrow="Platform & Methodology",
+        meta_desc="Automated NSE equity scanner, intraday momentum desk, and multi-factor fundamental audit methodology for Indian markets.",
+        page_path="/about",
+        body_html=body_html,
+        **cfg,
+    )
+
+
+@app.route("/privacy-policy")
+def page_privacy():
+    cfg = _get_site_config()
+    body_html = """
+    <p><strong>Floworx Smart Trade Pro</strong> respects user privacy. Using this live market terminal does not require user registration or banking/broker credentials.</p>
+    <h2 class="text-lg font-bold text-white pt-2">Information We Process</h2>
+    <ul class="list-disc pl-5 space-y-1.5">
+      <li><strong>Watchlist &amp; Journal Data:</strong> Pinned stock symbols and saved journal entries are stored strictly to power your watchlist and trade tracker views.</li>
+      <li><strong>Market Feeds:</strong> Live quotes, option chains, and company ratios are retrieved from public financial data endpoints without collecting personal financial information.</li>
+      <li><strong>Cookies &amp; Advertising:</strong> Third-party advertising partners (such as Google AdSense, if enabled on custom domains) may use cookies to serve relevant ads in accordance with standard Google publisher policies.</li>
+    </ul>
+    """
+    return render_template(
+        "page.html",
+        page_title="Privacy Policy",
+        eyebrow="Legal & Data Transparency",
+        meta_desc="Privacy Policy for Floworx Smart Trade Pro NSE market analytics platform.",
+        page_path="/privacy-policy",
+        body_html=body_html,
+        **cfg,
+    )
+
+
+@app.route("/terms")
+def page_terms():
+    cfg = _get_site_config()
+    body_html = """
+    <p>By accessing <strong>Floworx Smart Trade Pro</strong>, you acknowledge and agree that all price levels, technical scores, option strikes, and fundamental snapshots are generated purely by automated software algorithms for informational and educational study.</p>
+    <h2 class="text-lg font-bold text-white pt-2">No SEBI Advisory &amp; No Profit Guarantee</h2>
+    <p>We are <strong>NOT SEBI-registered investment advisors or research analysts</strong>. No content on this website constitutes a recommendation, solicitation, or tip to buy or sell any security or derivative on the NSE. Equity and F&amp;O markets carry substantial risk of capital loss. Always consult your SEBI-registered financial advisor before investing.</p>
+    """
+    return render_template(
+        "page.html",
+        page_title="Terms of Use & SEBI Disclaimer",
+        eyebrow="Regulatory Disclosure",
+        meta_desc="Terms of Use and SEBI non-advisory risk disclosure for Floworx Smart Trade Pro.",
+        page_path="/terms",
+        body_html=body_html,
+        **cfg,
+    )
+
+
+@app.route("/stock/<ticker>")
+def page_stock_seo(ticker: str):
+    cfg = _get_site_config()
+    clean_tkr = ticker.strip().upper().replace(".NS", "")
+    sym = f"{clean_tkr}.NS"
+    meta = next((x for x in NSE_STOCKS if x["symbol"].upper() == sym), None)
+    company_name = meta["name"] if meta else clean_tkr
+    sector = meta["sector"] if meta else "NSE India"
+    fno = bool(meta.get("fno")) if meta else False
+    stock_obj = None
+    try:
+        from backend.notifier import _SNAPSHOT_CACHE
+        if _SNAPSHOT_CACHE and isinstance(_SNAPSHOT_CACHE, dict):
+            stock_obj = next((s for s in _SNAPSHOT_CACHE.get("stocks", []) if s["ticker"].upper() == clean_tkr), None)
+    except Exception:
+        stock_obj = None
+    return render_template(
+        "stock.html",
+        ticker=clean_tkr,
+        company_name=company_name,
+        sector=sector,
+        fno=fno,
+        stock=stock_obj,
+        **cfg,
+    )
 
 
 @app.route("/manifest.json")
@@ -77,7 +269,7 @@ def service_worker():
 
 @app.route("/api/health")
 def api_health():
-    return jsonify({"status": "ok", "app": "WebDrave Smart Trade Pro", "session": is_nse_market_open()})
+    return jsonify({"status": "ok", "app": "Floworx Smart Trade Pro", "session": is_nse_market_open()})
 
 
 @app.route("/api/world-market")
@@ -218,14 +410,28 @@ def api_stock_xray(symbol: str):
         stock_payload = dict(custom)
 
     oc = None
-    if stock_payload.get("fno"):
-        oc = fetch_option_chain_summary(
+    fundamentals: dict = {"available": False, "source": "Fundamentals Unavailable"}
+    xray_pool = ThreadPoolExecutor(max_workers=2)
+    try:
+        f_oc = xray_pool.submit(
+            fetch_option_chain_summary,
             stock_payload["symbol"],
             stock_payload["price"],
-            pivot=stock_payload.get("pivots"),
-            bias=stock_payload.get("direction", "BULLISH"),
-        )
-    fundamentals = fetch_stock_fundamentals(stock_payload["symbol"], stock_payload["price"])
+            stock_payload.get("pivots"),
+            stock_payload.get("direction", "BULLISH"),
+        ) if stock_payload.get("fno") else None
+        f_fn = xray_pool.submit(fetch_stock_fundamentals, stock_payload["symbol"], stock_payload["price"])
+        if f_oc is not None:
+            try:
+                oc = f_oc.result(timeout=7.0)
+            except Exception:
+                oc = None
+        try:
+            fundamentals = f_fn.result(timeout=7.5)
+        except Exception:
+            pass
+    finally:
+        xray_pool.shutdown(wait=False, cancel_futures=True)
     return jsonify({"ok": True, "stock": stock_payload, "option_chain": oc, "fundamentals": fundamentals})
 
 
