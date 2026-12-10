@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 _SCAN_RESULT_LOCK = threading.Lock()
 _LATEST_SNAPSHOT: dict[str, Any] | None = None
+_LATEST_CANDLES: dict[str, list[dict[str, Any]]] = {}
 _WORKER_STARTED = False
 _WORKER_STOP = threading.Event()
 
@@ -430,9 +431,17 @@ def run_full_scan_and_process(force: bool = False, trigger_notifications: bool =
         },
     }
 
+    candle_map = {s["symbol"].upper(): s["candles"] for s in analyzed_stocks if s.get("candles")}
     with _SCAN_RESULT_LOCK:
         _LATEST_SNAPSHOT = snapshot
+        _LATEST_CANDLES = candle_map
     return snapshot
+
+
+def get_cached_candles(symbol: str) -> list[dict[str, Any]] | None:
+    sym_u = symbol.strip().upper()
+    with _SCAN_RESULT_LOCK:
+        return _LATEST_CANDLES.get(sym_u)
 
 
 def get_cached_snapshot(force: bool = False) -> dict[str, Any]:
