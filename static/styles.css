@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap');
 
 :root {
   --bg-main: #060913;
@@ -26,14 +26,28 @@ body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
   position: relative;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .num-mono {
   font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
+}
+
+#bg-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 /* ==================== 3D AMBIENT AURORA BACKGROUND ==================== */
@@ -202,6 +216,58 @@ body {
     inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
     0 24px 44px -14px rgba(2, 6, 23, 0.9),
     0 0 26px -6px rgba(56, 189, 248, 0.22) !important;
+}
+
+.card-3d-pop {
+  transform: translateZ(0px);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-3d:hover .card-3d-pop {
+  transform: translateZ(18px);
+}
+
+.card-holo {
+  position: relative;
+}
+
+.card-holo::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, rgba(0, 210, 147, 0.45), rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.35), rgba(0, 210, 147, 0.45));
+  background-size: 250% 250%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: holoShimmer 5s ease infinite;
+}
+
+@keyframes holoShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.sparkline-path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: sparkDraw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sparkDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.sparkline-dot {
+  animation: sparkPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes sparkPulse {
+  0%, 100% { r: 2.5; opacity: 1; }
+  50% { r: 4.2; opacity: 0.55; }
 }
 
 .hero-glow-bull {

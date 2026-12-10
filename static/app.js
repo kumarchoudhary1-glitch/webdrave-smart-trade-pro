@@ -1,4 +1,4 @@
-// WebDrave Smart Trade Pro — Live NSE Market Terminal (Hindi & English)
+// Floworx Smart Trade Pro — Live NSE Market Terminal (Hindi & English)
 
 let appState = {
   snapshot: null,
@@ -260,7 +260,7 @@ function requestBrowserNotifications() {
     if (perm === "granted") {
       btn.textContent = "Alerts: ON";
       showToast("Browser + Windows Desktop Alerts Enabled!");
-      new Notification("WebDrave Smart Trade Pro", {
+      new Notification("Floworx Smart Trade Pro", {
         body: "Live 85%+ Top Pick Alerts ab aapko turant milenge!",
         icon: "/static/icon-192.png",
       });
@@ -339,7 +339,7 @@ async function fetchAllData(forceScan = false) {
         playAlertChime();
         showToast("Signal Alert: " + alerts[0].message);
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(`WebDrave Setup Alert (${alerts[0].score}%)`, {
+          new Notification(`Floworx Setup Alert (${alerts[0].score}%)`, {
             body: alerts[0].message,
             icon: "/static/icon-192.png",
           });
@@ -371,7 +371,7 @@ function renderScoreRingSvg(score, size = 44, stroke = 4) {
   const dashOffset = circ * (1 - pct / 100);
   const color = pct >= 85 ? "#00d293" : pct >= 65 ? "#fbbf24" : "#fb4d6a";
   return `
-    <div class="relative inline-flex items-center justify-center shrink-0" style="width:${size}px;height:${size}px;">
+    <div class="card-3d-pop relative inline-flex items-center justify-center shrink-0" style="width:${size}px;height:${size}px;">
       <svg width="${size}" height="${size}" class="score-ring-svg">
         <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}" class="score-ring-track"></circle>
         <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
@@ -381,6 +381,120 @@ function renderScoreRingSvg(score, size = 44, stroke = 4) {
       <span class="absolute text-[10px] font-black num-mono" style="color:${color}">${pct}%</span>
     </div>
   `;
+}
+
+let _sparkSeq = 0;
+function renderSparklineSvg(prices, isBear = false, height = 34) {
+  if (!Array.isArray(prices) || prices.length < 3) return "";
+  const w = 180;
+  const pad = 4;
+  const minV = Math.min(...prices);
+  const maxV = Math.max(...prices);
+  const span = Math.max(1e-6, maxV - minV);
+  const pts = prices.map((v, i) => {
+    const x = pad + (i / (prices.length - 1)) * (w - pad * 2);
+    const y = pad + (1 - (v - minV) / span) * (height - pad * 2);
+    return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+  });
+  const pathD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
+  const areaD = `${pathD} L${pts[pts.length - 1][0]},${height} L${pts[0][0]},${height} Z`;
+  const [lastX, lastY] = pts[pts.length - 1];
+  const color = isBear ? "#fb4d6a" : "#00d293";
+  const gradId = `spg_${++_sparkSeq}`;
+  return `
+    <svg viewBox="0 0 ${w} ${height}" preserveAspectRatio="none" class="w-full h-8 overflow-visible">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaD}" fill="url(#${gradId})"></path>
+      <path d="${pathD}" fill="none" stroke="${color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="sparkline-path" style="filter:drop-shadow(0 0 4px ${color}66)"></path>
+      <circle cx="${lastX}" cy="${lastY}" r="2.6" fill="${color}" class="sparkline-dot"></circle>
+    </svg>
+  `;
+}
+
+function init3DBackgroundCanvas() {
+  const canvas = document.getElementById("bg-3d-canvas");
+  if (!canvas || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0, h = 0, rafId = 0;
+  let mx = 0, my = 0;
+  const resize = () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  window.addEventListener("mousemove", (e) => {
+    mx = (e.clientX / Math.max(1, w) - 0.5) * 2;
+    my = (e.clientY / Math.max(1, h) - 0.5) * 2;
+  }, { passive: true });
+
+  const nodes = Array.from({ length: 42 }, (_, i) => ({
+    x: (Math.random() - 0.5) * 1800,
+    y: (Math.random() - 0.5) * 900,
+    z: Math.random() * 900 + 120,
+    spd: 0.55 + (i % 5) * 0.22,
+    hue: i % 3 === 0 ? "0, 210, 147" : i % 3 === 1 ? "56, 189, 248" : "168, 85, 247",
+  }));
+
+  let gridOffset = 0;
+  const renderFrame = () => {
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.5 + mx * 36;
+    const cy = h * 0.42 + my * 22;
+    const fov = 480;
+
+    // 3D perspective wireframe horizon floor
+    gridOffset = (gridOffset + 0.45) % 90;
+    ctx.lineWidth = 1;
+    for (let z = 120; z < 1100; z += 90) {
+      const rz = z - gridOffset;
+      if (rz <= 30) continue;
+      const scale = fov / rz;
+      const py = cy + 280 * scale;
+      const alpha = Math.max(0, Math.min(0.14, (1100 - rz) / 7000));
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(cx - 1400 * scale, py);
+      ctx.lineTo(cx + 1400 * scale, py);
+      ctx.stroke();
+    }
+    for (let x = -1200; x <= 1200; x += 180) {
+      const s1 = fov / 1100;
+      const s2 = fov / 90;
+      ctx.strokeStyle = "rgba(0, 210, 147, 0.055)";
+      ctx.beginPath();
+      ctx.moveTo(cx + x * s1, cy + 280 * s1);
+      ctx.lineTo(cx + x * s2, cy + 280 * s2);
+      ctx.stroke();
+    }
+
+    // Volumetric 3D floating data nodes
+    for (const n of nodes) {
+      n.z -= n.spd;
+      if (n.z < 70) n.z = 1000;
+      const sc = fov / n.z;
+      const px = cx + n.x * sc;
+      const py = cy + n.y * sc;
+      if (px < -20 || px > w + 20 || py < -20 || py > h + 20) continue;
+      const rad = Math.max(0.8, 3.2 * sc);
+      const a = Math.max(0.08, Math.min(0.55, (1000 - n.z) / 1400));
+      ctx.fillStyle = `rgba(${n.hue}, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    rafId = requestAnimationFrame(renderFrame);
+  };
+  rafId = requestAnimationFrame(renderFrame);
+  return () => cancelAnimationFrame(rafId);
 }
 
 function renderFundamentalsMini(s) {
@@ -714,6 +828,8 @@ window.addEventListener("resize", () => {
 // RENDERING
 // ============================================================
 function renderAll() {
+  const splash = document.getElementById("floworx-boot-splash");
+  if (splash) splash.remove();
   if (!appState.snapshot) return;
   const capEl = document.getElementById("global-capital-input");
   if (capEl && Number(capEl.value) !== appState.myCapital) {
@@ -1020,7 +1136,7 @@ function renderFourGems() {
         ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] leading-snug font-black ${c.badgeCls}">${actionVerb}: ${c.buyWhat}</div>`
         : `<div class="px-2.5 py-1.5 rounded-lg text-[11px] leading-snug font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">WAIT: ${s.safety_block_reason || s.signal}</div>`;
       return `
-        <div onclick="setHeroMode('${c.mode}')" class="card-3d ${cardTone} fade-up fade-up-d${idx + 1} cursor-pointer rounded-2xl p-4 bg-slate-950/65 border ${c.accent} ${activeBorder} space-y-2.5">
+        <div onclick="setHeroMode('${c.mode}')" class="card-3d ${idx === 0 ? "card-holo" : ""} ${cardTone} fade-up fade-up-d${idx + 1} cursor-pointer rounded-2xl p-4 bg-slate-950/70 border ${c.accent} ${activeBorder} space-y-2.5">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <span class="font-extrabold text-slate-100">${c.title}</span>
             ${renderScoreRingSvg(displayScore, 42, 4)}
@@ -1032,6 +1148,7 @@ function renderFourGems() {
               <span class="text-sm font-black num-mono text-white">${fmtINR(s.price)}</span>
             </div>
           </div>
+          ${renderSparklineSvg(s.sparkline, isBear, 30)}
           <div class="grid grid-cols-3 gap-1.5 text-[10px] num-mono pt-2 border-t border-white/10">
             <div><span class="text-slate-500 block font-sans">${entryLbl}</span><strong class="text-white">${fmtINR(s.buy_price)}</strong></div>
             <div><span class="text-slate-500 block font-sans">${targetLbl}</span><strong class="text-[#00d293]">${fmtINR(s.target_price)}</strong></div>
@@ -1649,7 +1766,7 @@ function renderTop6() {
       const topSubLabel = !isSafe ? (s.safety_block_reason || "Loss Shield: Wait for confirmation") : `${isBear ? `SELL / PUT ${s.ticker}` : `BUY ${s.ticker}`}${s.option_rec?.label ? ` • ${s.option_rec.label}` : ""}`;
       const cardTone = !isSafe ? "card-3d-gold" : isBear ? "card-3d-bear" : "card-3d-bull";
       return `
-        <div onclick="openXrayModal('${s.symbol}')" class="card-3d ${cardTone} fade-up cursor-pointer glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div onclick="openXrayModal('${s.symbol}')" class="card-3d ${idx === 0 ? "card-holo" : ""} ${cardTone} fade-up cursor-pointer glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -1669,7 +1786,9 @@ function renderTop6() {
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-3 text-xs num-mono">
+            <div class="mt-2">${renderSparklineSvg(s.sparkline, isBear, 28)}</div>
+
+            <div class="grid grid-cols-3 gap-2 mt-2.5 text-xs num-mono">
               <div class="p-2 rounded-xl bg-slate-950/75 border border-white/10">
                 <div class="text-[10px] text-slate-400 font-sans">Buy Price</div>
                 <div class="font-bold text-white">${fmtINR(s.buy_price)}</div>
@@ -2391,5 +2510,12 @@ setInterval(() => {
 }, 1000);
 
 window.addEventListener("DOMContentLoaded", () => {
-  fetchAllData(false);
+  init3DBackgroundCanvas();
+  fetchAllData(false).then(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reqStock = (params.get("stock") || "").trim();
+    if (reqStock) {
+      openXrayModal(reqStock.endsWith(".NS") ? reqStock : `${reqStock}.NS`);
+    }
+  });
 });
