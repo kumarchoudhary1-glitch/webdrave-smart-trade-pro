@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>WebDrave Smart Trade Pro — Live NSE Share Market Terminal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/static/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Ambient 3D Aurora Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb aurora-orb-1"></div>
+    <div class="aurora-orb aurora-orb-2"></div>
+    <div class="aurora-orb aurora-orb-3"></div>
+  </div>
+
+  <!-- Live Scrolling Share Market Ticker Tape -->
+  <div class="ticker-tape-wrap">
+    <div id="live-ticker-tape" class="ticker-tape-track text-xs num-mono">
+      <span class="text-slate-400 px-4">Loading NSE &amp; Global Live Ticker Tape...</span>
+    </div>
+  </div>
+
+  <!-- Terminal Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#0b0e14]/95 backdrop-blur-md">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-black border border-white/15 flex items-center justify-center overflow-hidden shadow-lg shadow-black/60 shrink-0 p-1">
+          <img src="/static/webdrave-logo.png" alt="WebDrave Logo" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              WebDrave Smart Trade Pro
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              LIVE NSE TERMINAL
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400" id="header-ist-time">Connecting to Live NSE (120 Stocks), Sectors &amp; Option Chain...</p>
+        </div>
+      </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="header-gift-nifty-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111622] border border-amber-500/40 text-xs num-mono">
+            <span class="text-amber-300 font-extrabold font-sans">GIFT NIFTY:</span>
+            <strong id="header-gift-price" class="text-white">Loading...</strong>
+            <span id="header-gift-chg" class="font-bold text-slate-400"></span>
+          </div>
+          <button id="public-url-btn" onclick="copyPublicLiveUrl()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/45 text-purple-200 transition">
+            Copy Live Link
+          </button>
+          <div id="breadth-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111622] border border-slate-800 text-[11px] num-mono">
+          <span class="text-slate-400 font-semibold">NSE Breadth:</span>
+          <span class="text-emerald-400 font-bold" id="breadth-adv">0 ▲</span>
+          <div class="w-16 h-2 rounded-full bg-rose-500/70 overflow-hidden">
+            <div id="breadth-bar" class="h-full bg-emerald-400 transition-all" style="width: 50%"></div>
+          </div>
+          <span class="text-rose-400 font-bold" id="breadth-dec">0 ▼</span>
+        </div>
+
+        <div id="session-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#111622] border border-slate-800 text-slate-200">
+          <span class="pulse-dot bg-amber-400" id="session-dot"></span>
+          <span id="session-label">LOADING</span>
+        </div>
+
+        <button id="btn-sound-toggle" onclick="toggleSound()"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#111622] hover:bg-slate-800 border border-slate-800 text-slate-200 transition">
+          Sound: ON
+        </button>
+
+        <button id="btn-push-perm" onclick="requestBrowserNotifications()"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 transition">
+          Alerts
+        </button>
+
+        <button id="btn-deep-scan" onclick="runDeepScan()"
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-sky-500/25 to-emerald-500/25 hover:from-sky-500/40 hover:to-emerald-500/40 border border-sky-400/50 text-sky-200 transition flex items-center gap-1.5 shadow-lg shadow-sky-950/40">
+          <span>Full Deep Scan</span>
+        </button>
+
+        <button id="btn-scan-now" onclick="forceScanNow()"
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#00d293] hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1.5 num-mono shadow-lg shadow-emerald-950/50">
+          <span id="scan-spinner" class="w-1.5 h-1.5 rounded-full bg-slate-950 inline-block"></span>
+          <span>LIVE (<span id="refresh-countdown">5</span>s)</span>
+        </button>
+
+        <button onclick="toggleAlertDrawer()" class="relative px-2.5 py-1.5 rounded-lg bg-[#111622] hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-semibold transition" title="Alert History">
+          <span>Log</span>
+          <span id="alert-unread-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Global Share Search + Terminal Workspace Tabs -->
+    <div class="max-w-[1400px] mx-auto px-4 pb-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="relative flex-1 min-w-[260px] max-w-xl">
+        <div class="flex items-center gap-1.5">
+          <input id="global-share-search" type="text" autocomplete="off"
+            oninput="onGlobalSearchInput()"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();submitGlobalSearch();}"
+            placeholder="Search any NSE stock symbol or company name (e.g. RELIANCE, SUZLON, IRCTC, MRF)..."
+            class="w-full px-3.5 py-1.5 rounded-lg bg-[#111622] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#00c087]" />
+          <button onclick="submitGlobalSearch()"
+            class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs whitespace-nowrap transition">
+            Search
+          </button>
+        </div>
+        <div id="global-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-50 rounded-xl bg-[#0b0e14] border border-slate-700 shadow-2xl max-h-80 overflow-y-auto divide-y divide-slate-800/80"></div>
+      </div>
+
+      <button onclick="scrollToPinned()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold whitespace-nowrap transition">
+        Pinned (<span id="header-pinned-count">0</span>)
+      </button>
+    </div>
+
+    <nav class="max-w-[1400px] mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto">
+      <button onclick="switchTab('tab-best')" data-tab="tab-best" class="tab-btn active px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-slate-300 border border-white/10">
+        1. Top Setups &amp; Options
+      </button>
+      <button onclick="switchTab('tab-options')" data-tab="tab-options" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-purple-300 border border-purple-400/30">
+        2. CALL &amp; PUT Terminal
+      </button>
+      <button onclick="switchTab('tab-scanner')" data-tab="tab-scanner" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-slate-300 border border-white/10">
+        3. Market Watch (120)
+      </button>
+      <button onclick="switchTab('tab-penny')" data-tab="tab-penny" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-slate-300 border border-white/10">
+        4. Low-Price Stocks (Rs.1-250)
+      </button>
+      <button onclick="switchTab('tab-loops')" data-tab="tab-loops" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-slate-300 border border-white/10">
+        5. Institutional Loops
+      </button>
+      <button onclick="switchTab('tab-paper')" data-tab="tab-paper" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 text-slate-300 border border-white/10">
+        6. Saved Trades
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-[1400px] mx-auto px-4 py-5 space-y-6">
+
+    <!-- ==================== TAB 1: SIMPLE BEST PROFIT PICKS & CE/PE ==================== -->
+    <section id="tab-best" class="tab-panel space-y-6">
+
+      <!-- 1. HIGH-CONVICTION MARKET LEADERS -->
+      <div class="glass-card rounded-2xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Multi-Stage NSE Deep Scan | Technical, Delivery &amp; Fundamentals</span>
+            <h2 class="text-lg sm:text-xl font-black text-white mt-0.5">High-Conviction Market Setups — Entry, Target &amp; Stop-Loss</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Click any card to review multi-timeframe candlestick structure, risk gates, and fundamental metrics.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('tab-options')" class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 font-bold text-xs transition">
+              Derivatives Terminal &rarr;
+            </button>
+            <button onclick="switchTab('tab-scanner')" class="px-3.5 py-2 rounded-xl bg-[#00d293] hover:bg-emerald-400 text-slate-950 font-black text-xs transition shadow-md shadow-emerald-950/40">
+              All 120 Equities &rarr;
+            </button>
+          </div>
+        </div>
+        <div id="four-gems-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- 2. TOP 6 QUANTITATIVE MARKET SETUPS (MOVED TO TOP) -->
+      <div id="top6-section" class="glass-card rounded-2xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">NSE Quantitative Rankings</span>
+            <h2 class="text-base sm:text-lg font-black text-white mt-0.5">Top 6 Screened Setups (Entry, Target &amp; Stop-Loss)</h2>
+          </div>
+          <button onclick="switchTab('tab-scanner')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-[#00d293] transition">
+            Full Market Watch (<span id="total-scanned-badge">120</span>) &rarr;
+          </button>
+        </div>
+        <div id="top6-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- 1B. DEDICATED SAME-DAY INTRADAY MOMENTUM STOCKS -->
+      <div id="intraday-picks-section" class="glass-card rounded-2xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Intraday Desk (MIS) | High Liquidity &amp; Trend Strength</span>
+            <h2 class="text-base sm:text-lg font-black text-white mt-0.5">Top Intraday Momentum Stocks (Square-Off Prior to 3:15 PM)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Tight stop-loss boundaries with S/R-capped intraday targets and anti-chase filtering.</p>
+          </div>
+          <button onclick="switchTab('tab-scanner'); setScannerFilter('intraday');" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-xs whitespace-nowrap transition">
+            All Intraday Setups &rarr;
+          </button>
+        </div>
+        <div id="intraday-picks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- 2. #1 RANKED SETUP + CANDLESTICK CHART -->
+      <div id="hero-card-wrapper" class="glass-card rounded-2xl p-4 sm:p-5 hero-glow-bull">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-800/90">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded text-[11px] font-extrabold bg-amber-400 text-slate-950">
+              TOP RANKED SETUP
+            </span>
+            <span class="text-xs text-slate-300 font-semibold" id="hero-session-note">Multi-Factor Technical, Risk &amp; Fundamental Audit — Leading NSE Setup</span>
+          </div>
+
+          <div class="flex items-center gap-1 bg-[#0b0e14] p-1 rounded-lg border border-slate-800">
+            <button onclick="setHeroMode('overall')" id="hero-mode-overall" class="px-3 py-1 rounded text-xs font-bold bg-[#00c087] text-slate-950">#1 Equity Setup</button>
+            <button onclick="setHeroMode('call')" id="hero-mode-call" class="px-3 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white">Best CALL (CE)</button>
+            <button onclick="setHeroMode('put')" id="hero-mode-put" class="px-3 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white">Best PUT (PE)</button>
+            <button onclick="setHeroMode('penny')" id="hero-mode-penny" class="px-3 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white">Low-Price Leader</button>
+          </div>
+        </div>
+
+        <div id="hero-content">
+          <div class="text-center py-10 text-slate-400">Loading Leading Trade Setup &amp; Live Candlestick Chart...</div>
+        </div>
+      </div>
+
+      <!-- 3. NIFTY, BANK NIFTY & STOCK CALL (CE) / PUT (PE) TERMINAL -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border border-purple-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Derivatives Desk | Real-Time NSE Option Chain</span>
+            <h2 class="text-base sm:text-lg font-black text-white">Index (Nifty 50 / Bank Nifty) &amp; Stock Options — ITM / ATM Strike Selection</h2>
+          </div>
+          <button onclick="switchTab('tab-options')" class="text-xs font-bold text-purple-300 hover:underline">
+            View All Option Setups &rarr;
+          </button>
+        </div>
+        <div id="options-radar-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        <div id="home-fno-cepe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1"></div>
+      </div>
+
+      <!-- 5. PINNED WATCHLIST (BOTTOM) -->
+      <div id="pinned-shares-section" class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black">PINNED WATCHLIST</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">Tracked Securities (Saved Watchlist)</h2>
+          </div>
+          <span class="text-[11px] text-slate-400" id="pinned-count-note">0 Securities Pinned • Use search bar or card controls to pin stocks</span>
+        </div>
+        <div id="pinned-shares-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- 6. GIFT NIFTY, GLOBAL & INDIAN MARKET MOOD + SECTOR STRENGTH -->
+      <div class="glass-card rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">GIFT NIFTY, Indian &amp; Global Market Mood (Live US / Crude / DXY + NSE)</span>
+            <span class="text-slate-600">|</span>
+            <span id="world-vix-note" class="text-xs text-amber-300 font-medium"></span>
+          </div>
+          <div id="world-bias-badge" class="px-3 py-1 rounded text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 num-mono">
+            Calculating...
+          </div>
+        </div>
+
+        <div id="world-verdict-box" class="rounded-lg px-4 py-2.5 border border-slate-800 bg-[#0b0e14]/80 flex flex-wrap items-center justify-between gap-2">
+          <p id="world-hindi-verdict" class="text-sm sm:text-base font-bold text-white">Loading live global mood...</p>
+          <span id="world-english-verdict" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div id="world-tickers-grid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-5 gap-2"></div>
+
+        <!-- Sector Heat Strip -->
+        <div class="pt-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">NSE Sector Heat Map (Strongest → Weakest)</div>
+          <div id="sector-strip-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SPECIAL MARKET LOOPS (ALL IN ONE PLACE) ==================== -->
+    <section id="tab-loops" class="tab-panel hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-purple-500/35">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Institutional Micro-Structure Desk</span>
+          <h2 class="text-lg sm:text-xl font-black text-white">Institutional Market Loops (9 Quantitative Scanners)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">All 9 core and institutional market-structure scanners with live window timing, entry levels, target, and stop-loss.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs num-mono">
+          <span class="px-3 py-1.5 rounded-lg bg-[#00c087]/15 text-[#00c087] border border-[#00c087]/35 font-bold" id="loops-open-count">0 Windows Open</span>
+          <span class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 font-bold" id="loops-matched-total">0 Matched Stocks</span>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded bg-[#00c087]/15 text-[#00c087] border border-[#00c087]/35 text-xs font-black">PART A</span>
+          <h3 class="text-base font-extrabold text-white">5 Core Intraday Loops (Loop #1 – #5)</h3>
+        </div>
+        <div id="five-loops-core" class="space-y-4"></div>
+      </div>
+
+      <div class="space-y-4 pt-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded bg-purple-500/20 text-purple-200 border border-purple-400/40 text-xs font-black">PART B • SECRET</span>
+          <h3 class="text-base font-extrabold text-amber-300">4 Secret Under-the-Radar Institutional Loops (Loop #6 – #9)</h3>
+        </div>
+        <div id="four-loops-secret" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 116-SHARE LIVE SCANNER (FILTER BY LOOP) ==================== -->
+    <section id="tab-scanner" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Live NSE Market Watch — <span id="scanner-title-count">116</span> Equities (Multi-Factor Audit)</h2>
+            <p class="text-xs text-slate-400">Select any stock to view its <strong>Live Candlestick Chart, Multi-Factor Audit, Fundamentals &amp; Option Chain</strong>.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs num-mono">
+            <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">Top Setups 85+: <span id="stat-pass80">0</span></span>
+            <span class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">PUT Setups: <span id="stat-puts">0</span></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="scanner-search" oninput="renderScannerTable()" type="text" placeholder="Filter by symbol, company, or sector (e.g. RELIANCE, SUZLON, IT, BANK)..."
+              class="w-full sm:w-80 px-3.5 py-2 rounded-lg bg-[#0b0e14] border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00c087]" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setScannerFilter('all')" data-filter="all" class="filter-pill active px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00c087] text-slate-950">All Equities</button>
+            <button onclick="setScannerFilter('intraday')" data-filter="intraday" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-sky-300">Intraday Momentum</button>
+            <button onclick="setScannerFilter('watchlist')" data-filter="watchlist" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-amber-300">Pinned Only</button>
+            <button onclick="setScannerFilter('top')" data-filter="top" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">High Score 85+</button>
+            <button onclick="setScannerFilter('bull')" data-filter="bull" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">BUY / Bullish (70+)</button>
+            <button onclick="setScannerFilter('put')" data-filter="put" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">PUT / Bearish</button>
+            <button onclick="setScannerFilter('penny')" data-filter="penny" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">Chote Shares (₹1–₹100)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-[#0b0e14] text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="py-2.5 px-3">Share Name</th>
+                <th class="py-2.5 px-3 text-right">LTP / %Chg</th>
+                <th class="py-2.5 px-3">Candle Pattern</th>
+                <th class="py-2.5 px-3 text-right">RSI / ADX</th>
+                <th class="py-2.5 px-3 text-right">Vol Ratio</th>
+                <th class="py-2.5 px-3 text-center">Score</th>
+                <th class="py-2.5 px-3">Buy / Sell Target / SL</th>
+                <th class="py-2.5 px-3">Kya Karein (Signal)</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="scanner-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PENNY / LOW-PRICE FINDER ==================== -->
+    <section id="tab-penny" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Small Capital Position Sizer</span>
+            <h2 class="text-lg font-bold text-white">Chote / Penny Share Finder (₹1 – ₹250)</h2>
+            <p class="text-xs text-slate-400">Apna budget daalein — exact share quantity, Target profit, Stop-Loss risk, aur Circuit safety turant dekhein.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-300 font-semibold">Capital (₹):</span>
+            <input id="penny-budget-input" type="number" min="100" step="500" value="2000" oninput="renderPennyTab()"
+              class="w-28 px-3 py-1.5 rounded-lg bg-[#0b0e14] border border-amber-500/50 text-sm font-bold text-amber-300 num-mono focus:outline-none" />
+            <button onclick="setPennyBudget(1000)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#171e2e] hover:bg-slate-700 text-slate-200">₹1,000</button>
+            <button onclick="setPennyBudget(2000)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#171e2e] hover:bg-slate-700 text-slate-200">₹2,000</button>
+            <button onclick="setPennyBudget(5000)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#171e2e] hover:bg-slate-700 text-slate-200">₹5,000</button>
+            <button onclick="setPennyBudget(10000)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#171e2e] hover:bg-slate-700 text-slate-200">₹10,000</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="penny-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: LIVE CALL / PUT & F&O SIGNALS ==================== -->
+    <section id="tab-options" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Live Index &amp; F&amp;O Options Terminal</span>
+            <h2 class="text-lg font-bold text-white">Live CALL (CE) &amp; PUT (PE) Ready Signals (PCR + Max Pain + ADX Filtered)</h2>
+            <p class="text-xs text-slate-400">Engine khud 12 rules, candle pattern, VWAP aur OI check karke aapko direct CALL / PUT strike, Entry, Target aur Stop-Loss deta hai.</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setOptFilter('all')" data-optfilter="all" class="opt-pill active px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00c087] text-slate-950">All F&amp;O</button>
+            <button onclick="setOptFilter('ce')" data-optfilter="ce" class="opt-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">CALL (CE) ↑</button>
+            <button onclick="setOptFilter('pe')" data-optfilter="pe" class="opt-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#171e2e] text-slate-300">PUT (PE) ↓</button>
+          </div>
+        </div>
+
+        <div id="options-tab-index-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Stock F&amp;O Live CALL (CE) &amp; PUT (PE) Signals</h3>
+            <p class="text-xs text-slate-400">Click any row for full 15m Candlestick Chart + Live NSE Option Chain OI Ladder.</p>
+          </div>
+          <span class="text-xs font-bold text-purple-300 num-mono" id="opt-stock-count">0 Setups</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-[#0b0e14] text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="py-2.5 px-3">Stock</th>
+                <th class="py-2.5 px-3">Recommended Strike</th>
+                <th class="py-2.5 px-3 text-right">Spot LTP</th>
+                <th class="py-2.5 px-3">Candle &amp; Trend</th>
+                <th class="py-2.5 px-3 text-center">Score</th>
+                <th class="py-2.5 px-3">Spot Entry / Target / SL</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="options-tab-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: LIVE TRADE TRACKER ==================== -->
+    <section id="tab-paper" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="paper-summary-cards"></div>
+
+      <div id="paper-loss-guard-banner" class="hidden rounded-xl p-4 bg-rose-500/15 border border-rose-500/40 text-rose-200 text-sm font-bold">
+        DAILY MAX LOSS LIMIT REACHED: New intraday positions are discouraged for capital preservation.
+      </div>
+
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Saved Trade Journal (Live NSE Price Tracking)</h2>
+            <p class="text-xs text-slate-400">Track positions executed on your broker terminal against live NSE prices, Target, and Stop-Loss levels.</p>
+          </div>
+          <button onclick="resetPaperWallet()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#171e2e] hover:bg-rose-600/80 border border-slate-700 text-slate-200 transition">
+            Clear Saved Trades
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[#0b0e14] text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-3">Instrument</th>
+                <th class="py-3 px-3">Side</th>
+                <th class="py-3 px-3 text-right">Qty</th>
+                <th class="py-3 px-3 text-right">Avg Entry</th>
+                <th class="py-3 px-3 text-right">LTP</th>
+                <th class="py-3 px-3 text-right">Target / SL</th>
+                <th class="py-3 px-3 text-right">P&amp;L</th>
+                <th class="py-3 px-3 text-right">Exit</th>
+              </tr>
+            </thead>
+            <tbody id="paper-open-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-5">
+        <h3 class="text-base font-bold text-white mb-3">Executed &amp; Closed Trades History</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[#0b0e14] text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-3">Instrument</th>
+                <th class="py-3 px-3">Side</th>
+                <th class="py-3 px-3 text-right">Qty</th>
+                <th class="py-3 px-3 text-right">Entry</th>
+                <th class="py-3 px-3 text-right">Exit</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Realized P&amp;L</th>
+                <th class="py-3 px-3">Time</th>
+              </tr>
+            </thead>
+            <tbody id="paper-closed-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SEBI & FINANCIAL DISCLAIMER FOOTER (HINDI & ENGLISH) ==================== -->
+  <footer id="sebi-disclaimer-footer" class="max-w-[1400px] mx-auto px-4 pt-2 pb-8 mt-4">
+    <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/30 bg-slate-950/80 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <img src="/static/webdrave-logo.png" alt="WebDrave" class="w-7 h-7 rounded-lg bg-black p-1 border border-white/15 object-contain" />
+          <div>
+            <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[10px] font-black tracking-wider text-amber-300">DISCLAIMER</span>
+            <span class="text-xs sm:text-sm font-black tracking-wide text-amber-300">SEBI &amp; Financial Risk Disclaimer (अस्वीकरण / महत्वपूर्ण चेतावनी)</span>
+            <p class="text-[11px] text-slate-400">WebDrave Smart Trade Pro • Market Data Analytics &amp; Screening Tool</p>
+          </div>
+        </div>
+        <span id="live-sync-stamp" class="text-[11px] font-semibold text-slate-400 num-mono">Live Synced</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-white/5 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">Hindi Notice (हिंदी में सूचना)</div>
+          <p class="text-slate-300">
+            <strong>WebDrave Smart Trade Pro</strong> केवल लाइव मार्केट डेटा और टेक्निकल एनालिसिस दिखाने वाला एक ऑटोमेटेड टूल है। हम <strong>SEBI-रजिस्टर्ड निवेश सलाहकार (SEBI Registered Investment Advisor / Research Analyst) नहीं हैं</strong> और न ही किसी शेयर, कॉल/पुट (CE/PE) या ट्रेड में निवेश करने की कोई सलाह या गारंटी देते हैं। शेयर बाज़ार जोखिम के अधीन है — किसी भी खरीद या बिक्री (Buy/Sell) से पहले कृपया अपने <strong>प्रमाणित वित्तीय सलाहकार (Financial Advisor)</strong> से सलाह जरूर लें।
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-white/5 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-sky-300 uppercase tracking-wider">English Disclaimer</div>
+          <p class="text-slate-300">
+            <strong>WebDrave Smart Trade Pro</strong> is an automated market-data and technical screening tool for informational purposes only. We are <strong>NOT SEBI-registered investment advisors or research analysts</strong>, and we do not provide any buy/sell recommendations, tips, or profit guarantees. Stock market and F&amp;O trading involves high financial risk — please consult your <strong>SEBI-registered / certified financial advisor</strong> before making any buy or sell decision.
+          </p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Multi-Factor X-Ray Modal (Candlestick Chart + Option Chain OI Depth) -->
+  <div id="xray-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-[#0b0e14]">
+        <div>
+          <h3 class="text-base sm:text-xl font-black text-white" id="xray-title">Equity &amp; Derivatives Terminal X-Ray</h3>
+          <p class="text-xs text-slate-400" id="xray-subtitle">Loading Chart, Multi-Factor Audit, Fundamentals &amp; Option Chain...</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="xray-pin-btn" onclick="togglePinFromXray()" class="hidden px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-400 hover:text-slate-950 border border-amber-400/50 text-xs font-black text-amber-300 transition">Pin Stock</button>
+          <button onclick="closeXrayModal()" class="px-3 py-1.5 rounded-lg bg-[#171e2e] hover:bg-slate-700 text-xs font-bold text-white">Close</button>
+        </div>
+      </div>
+      <div id="xray-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Notification Bell Drawer -->
+  <div id="alert-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#0b0e14] border-l border-slate-800 shadow-2xl flex flex-col">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-white">High-Conviction Alert Log (85%+)</h3>
+        <p class="text-xs text-slate-400">Continuous Automated Scanner Events</p>
+      </div>
+      <button onclick="toggleAlertDrawer()" class="px-3 py-1 rounded-lg bg-[#171e2e] hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
+    </div>
+    <div id="alert-drawer-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  </div>
+
+  <!-- Quick Real Trade Save Ticket Modal -->
+  <div id="trade-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full overflow-hidden border border-slate-700">
+      <div id="modal-banner" class="px-5 py-3.5 bg-[#00c087] text-slate-950 flex items-center justify-between">
+        <div>
+          <div class="text-sm font-black" id="modal-title">SAVE LIVE TRADE</div>
+          <div class="text-[11px] font-bold opacity-85" id="modal-stock"></div>
+        </div>
+        <button onclick="closeTradeModal()" class="text-slate-950 font-black text-sm">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-lg p-3 bg-[#0b0e14] border border-slate-800 text-xs space-y-1 num-mono">
+          <div class="flex justify-between"><span class="text-slate-400">Setup:</span><strong id="modal-strategy" class="text-emerald-300"></strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Buy / Entry Price:</span><strong id="modal-price" class="text-white"></strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Sell Target Price:</span><strong id="modal-target" class="text-emerald-400"></strong></div>
+          <div class="flex justify-between"><span class="text-slate-400">Strict Stop-Loss:</span><strong id="modal-sl" class="text-rose-400"></strong></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Quantity (Shares):</label>
+          <input id="modal-qty" type="number" min="1" value="10" oninput="updateModalPreview()"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#0b0e14] border border-slate-700 text-white font-bold num-mono focus:outline-none focus:border-[#00c087]" />
+          <div class="flex justify-between text-xs text-slate-400 mt-2 num-mono">
+            <span>Invested Value: <strong id="modal-capital" class="text-white">₹0</strong></span>
+            <span>Expected Profit: <strong id="modal-est-profit" class="text-emerald-400">₹0</strong></span>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeTradeModal()" class="flex-1 py-2.5 rounded-lg bg-[#171e2e] hover:bg-slate-800 text-xs font-bold text-slate-300">Cancel</button>
+          <button onclick="confirmPaperTrade()" class="flex-1 py-2.5 rounded-lg bg-[#00c087] hover:bg-emerald-400 text-xs font-black text-slate-950">Save &amp; Track Live</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Orbital Deep Scan Radar Overlay -->
+  <div id="deep-scan-overlay" class="hidden fixed inset-0 z-[60] bg-[#040711]/85 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 sm:p-7 border border-sky-400/35 text-center space-y-5 shadow-2xl">
+      <div class="flex justify-center">
+        <div class="radar-stage">
+          <div class="radar-ring radar-ring-1"></div>
+          <div class="radar-ring radar-ring-2"></div>
+          <div class="radar-ring radar-ring-3"></div>
+          <div class="radar-core">
+            <span class="text-xs font-black tracking-widest text-emerald-300 num-mono">SCAN</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[11px] font-black uppercase tracking-widest text-sky-400">WebDrave Smart Trade Pro Engine</div>
+        <h3 class="text-lg sm:text-xl font-black text-white mt-1">3-Stage Full Deep Scan Running...</h3>
+        <p class="text-xs text-slate-400 mt-1" id="deep-scan-subtitle">120 NSE stocks, fundamentals, institutional delivery aur option chain verify ho raha hai...</p>
+      </div>
+
+      <div class="space-y-2 text-left text-xs">
+        <div id="deep-stage-1" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/75 border border-emerald-400/40 text-emerald-200 font-bold">
+          <span>Stage 1 • 120 NSE Technical + Anti-Trap Scan</span>
+          <span id="deep-stage-1-badge">Scanning</span>
+        </div>
+        <div id="deep-stage-2" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/50 border border-slate-700/70 text-slate-400 font-semibold">
+          <span>Stage 2 • Screener P/E, ROE, Delivery &amp; OI Chain</span>
+          <span id="deep-stage-2-badge">Waiting</span>
+        </div>
+        <div id="deep-stage-3" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/50 border border-slate-700/70 text-slate-400 font-semibold">
+          <span>Stage 3 • Deep Score Re-Rank &amp; Clean Winners</span>
+          <span id="deep-stage-3-badge">Waiting</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="ui-toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-2xl border border-emerald-400/50"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
