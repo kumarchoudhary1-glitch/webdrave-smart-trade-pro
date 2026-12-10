@@ -33,7 +33,7 @@ from backend.market_data import (
     is_nse_market_open,
     search_nse_symbol,
 )
-from backend.notifier import get_cached_snapshot, run_full_scan_and_process, start_background_scanner
+from backend.notifier import get_cached_candles, get_cached_snapshot, run_full_scan_and_process, start_background_scanner
 from backend.option_chain import fetch_option_chain_summary
 from backend.strategy_engine import analyze_stock_bundle, compute_world_market_bias
 from backend.universe import NSE_STOCKS
@@ -382,9 +382,17 @@ def api_stock_xray(symbol: str):
         stock_payload = dict(match)
         resolved_sym = match["symbol"].upper()
         if "candles" not in stock_payload:
-            bundles = fetch_all_nse_bundles(force=False)
-            b = next((x for x in bundles if x["info"]["symbol"].upper() == resolved_sym), None)
-            if b is not None:
+            cached_c = get_cached_candles(resolved_sym)
+            if cached_c:
+                stock_payload["candles"] = cached_c
+            else:
+                b = fetch_stock_bundle({
+                    "symbol": resolved_sym,
+                    "name": match.get("name", resolved_sym),
+                    "category": match.get("category", "largecap"),
+                    "fno": match.get("fno", False),
+                    "sector": match.get("sector", "NSE"),
+                })
                 df = b["df_15m"] if len(b["df_15m"]) >= 15 else b["df_1d"]
                 stock_payload["candles"] = [
                     {
@@ -544,7 +552,8 @@ def api_paper_trades_reset():
 def create_app(start_worker: bool = True) -> Flask:
     init_db()
     if start_worker:
-        start_background_scanner(interval_seconds=5)
+        scan_interval = 20 if os.environ.get("RENDER") else 10
+        start_background_scanner(interval_seconds=scan_interval)
     return app
 
 
