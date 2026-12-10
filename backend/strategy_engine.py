@@ -1126,6 +1126,7 @@ def analyze_stock_bundle(
         "week52_high": week52_high,
         "week52_low": week52_low,
         "from_52w_high_pct": from_52w_high_pct,
+        "sparkline": [c["close"] for c in candles[-18:]],
         "both_sides_plan": both_sides_plan,
         "orb_high": orb_high,
         "orb_low": orb_low,

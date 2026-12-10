@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import threading
 import time
@@ -65,7 +66,11 @@ def fetch_option_chain_summary(
     try:
         from nsepython import nse_optionchain_scrapper
 
-        raw = nse_optionchain_scrapper(clean_sym)
+        oc_pool = ThreadPoolExecutor(max_workers=1)
+        try:
+            raw = oc_pool.submit(nse_optionchain_scrapper, clean_sym).result(timeout=5.5)
+        finally:
+            oc_pool.shutdown(wait=False, cancel_futures=True)
         rows = (raw or {}).get("data") or []
         if not rows:
             raise ValueError("Empty NSE OC data")

@@ -299,17 +299,20 @@ def fetch_stock_fundamentals(symbol: str, live_price: float = 0.0) -> dict[str, 
 
     html, source_url = "", ""
     nse_er: dict[str, Any] = {}
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    pool = ThreadPoolExecutor(max_workers=2)
+    try:
         f_sc = pool.submit(_fetch_screener)
         f_ns = pool.submit(_fetch_nse_meta)
         try:
-            html, source_url = f_sc.result(timeout=8)
+            html, source_url = f_sc.result(timeout=6.0)
         except Exception:
             pass
         try:
-            nse_er = f_ns.result(timeout=6)
+            nse_er = f_ns.result(timeout=4.0)
         except Exception:
             pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     sec_info = (nse_er.get("secInfo") or {}) if isinstance(nse_er, dict) else {}
     meta_info = (nse_er.get("metaData") or {}) if isinstance(nse_er, dict) else {}
@@ -640,188 +643,4 @@ def search_nse_symbol(query: str, limit: int = 8) -> list[dict[str, str]]:
         out.append({"symbol": sym, "ticker": sym.replace(".NS", ""), "name": name})
         if len(out) >= limit:
             break
-    return out
-
-
-def _to_float_clean(raw: str) -> float | None:
-    try:
-        s = re.sub(r"[^0-9.\-]", "", str(raw or ""))
-        if not s or s in ("-", ".", "-."):
-            return None
-        return float(s)
-    except Exception:
-        return None
-
-
-def fetch_stock_fundamentals(symbol: str, live_price: float = 0.0) -> dict[str, Any]:
-    """Fetch real Valuation (P/E, Book Value, P/B), ROE/ROCE, Debt/Equity & Quarterly trend from Screener.in."""
-    ticker = symbol.strip().upper().replace(".NS", "")
-    now = time.monotonic()
-    with _CACHE_LOCK:
-        cached = _FUND_CACHE.get(ticker)
-        if cached and (now - cached[0]) < FUND_TTL_SECONDS:
-            res = dict(cached[1])
-            if live_price > 0 and res.get("book_value") and res["book_value"] > 0:
-                res["pb_ratio"] = round(live_price / res["book_value"], 2)
-            return res
-
-    def _fetch_screener():
-        for suffix in (f"{ticker}/consolidated/", f"{ticker}/"):
-            try:
-                url = f"https://www.screener.in/company/{suffix}"
-                resp = creq.get(url, impersonate="chrome", timeout=7)
-                if resp.status_code == 200 and "Stock P/E" in resp.text:
-                    return resp.text, url
-            except Exception:
-                continue
-        return "", ""
-
-    def _fetch_nse_meta():
-        try:
-            from nsepython import nse_quote
-            q = nse_quote(ticker)
-            er = (q or {}).get("equityResponse") or q
-            if isinstance(er, list) and er:
-                er = er[0]
-            return er if isinstance(er, dict) else {}
-        except Exception:
-            return {}
-
-    html, source_url = "", ""
-    nse_er: dict[str, Any] = {}
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_sc = pool.submit(_fetch_screener)
-        f_ns = pool.submit(_fetch_nse_meta)
-        try:
-            html, source_url = f_sc.result(timeout=8)
-        except Exception:
-            pass
-        try:
-            nse_er = f_ns.result(timeout=6)
-        except Exception:
-            pass
-
-    sec_info = (nse_er.get("secInfo") or {}) if isinstance(nse_er, dict) else {}
-    meta_info = (nse_er.get("metaData") or {}) if isinstance(nse_er, dict) else {}
-    p_info = (nse_er.get("priceInfo") or {}) if isinstance(nse_er, dict) else {}
-
-    out: dict[str, Any] = {
-        "source": "Screener.in + NSE Live Meta" if (html or nse_er) else "Fundamentals Unavailable",
-        "source_url": source_url,
-        "available": bool(html or nse_er),
-        "market_cap": None,
-        "stock_pe": _to_float_clean(sec_info.get("pdSymbolPe", "")),
-        "sector_pe": _to_float_clean(sec_info.get("pdSectorPe", "")),
-        "delivery_pct": _to_float_clean(sec_info.get("deliveryTotradedQuantity", "")),
-        "price_band": p_info.get("priceBand") or p_info.get("pPriceBand"),
-        "symbol_status": meta_info.get("symbolStatus") or sec_info.get("secStatus") or "NM",
-        "industry": sec_info.get("basicIndustry") or sec_info.get("industryInfo"),
-        "book_value": None,
-        "pb_ratio": None,
-        "roce_pct": None,
-        "roe_pct": None,
-        "dividend_yield_pct": None,
-        "debt_to_equity": None,
-        "latest_quarter": None,
-        "q_sales": None,
-        "q_sales_yoy": None,
-        "q_profit": None,
-        "q_profit_yoy": None,
-        "valuation_note": "Data unavailable right now",
-        "health_flags": [],
-    }
-
-    if html:
-        items = re.findall(
-            r'<li[^>]*>\s*<span class="name">\s*(.*?)\s*</span>\s*<span class="nowrap value">(.*?)</span>\s*</li>',
-            html,
-            re.S,
-        )
-        ratios: dict[str, str] = {}
-        for k, v in items:
-            key = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", k)).strip()
-            val = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", v)).strip()
-            ratios[key] = val
-
-        out["market_cap"] = ratios.get("Market Cap")
-        out["stock_pe"] = _to_float_clean(ratios.get("Stock P/E", "")) or out["stock_pe"]
-        out["book_value"] = _to_float_clean(ratios.get("Book Value", ""))
-        out["roce_pct"] = _to_float_clean(ratios.get("ROCE", ""))
-        out["roe_pct"] = _to_float_clean(ratios.get("ROE", ""))
-        out["dividend_yield_pct"] = _to_float_clean(ratios.get("Dividend Yield", ""))
-
-        ref_px = live_price or _to_float_clean(ratios.get("Current Price", "")) or 0.0
-        if ref_px > 0 and out["book_value"] and out["book_value"] > 0:
-            out["pb_ratio"] = round(ref_px / out["book_value"], 2)
-
-        # Balance sheet Debt-to-Equity = Borrowings / (Equity Capital + Reserves)
-        bs_pos = html.find('id="balance-sheet"')
-        if bs_pos != -1:
-            bs_end = html.find('id="cash-flow"', bs_pos)
-            bs_chunk = html[bs_pos : bs_end if bs_end != -1 else bs_pos + 16000]
-            eq_cap = reserves = borrowings = None
-            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", bs_chunk, re.S):
-                cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
-                if len(cells) < 2:
-                    continue
-                lbl = cells[0].replace("&nbsp;", " ").lower()
-                last_num = _to_float_clean(cells[-1])
-                if "equity capital" in lbl:
-                    eq_cap = last_num
-                elif "reserves" in lbl:
-                    reserves = last_num
-                elif "borrowing" in lbl:
-                    borrowings = last_num
-            if borrowings is not None and eq_cap is not None and reserves is not None:
-                net_worth = eq_cap + reserves
-                if net_worth > 0:
-                    out["debt_to_equity"] = round(borrowings / net_worth, 2)
-
-        # Latest Quarter Sales / Net Profit YoY Growth
-        q_pos = html.find('id="quarters"')
-        if q_pos != -1:
-            q_end = html.find('id="profit-loss"', q_pos)
-            q_chunk = html[q_pos : q_end if q_end != -1 else q_pos + 24000]
-            prev_lbl = ""
-            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", q_chunk, re.S):
-                cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
-                if len(cells) < 2:
-                    continue
-                lbl = cells[0].replace("&nbsp;", " ").strip()
-                if not lbl and len(cells[-1]) >= 5:
-                    out["latest_quarter"] = cells[-1]
-                elif lbl.lower().startswith("sales"):
-                    out["q_sales"] = cells[-1]
-                elif "yoy sales" in lbl.lower():
-                    out["q_sales_yoy"] = cells[-1]
-                elif lbl.lower().startswith("net profit"):
-                    out["q_profit"] = cells[-1]
-                elif "yoy" in lbl.lower() and ("profit" in lbl.lower() or "net profit" in prev_lbl.lower()):
-                    out["q_profit_yoy"] = cells[-1]
-                prev_lbl = lbl
-
-        flags: list[str] = []
-        pe = out["stock_pe"]
-        pb = out["pb_ratio"]
-        roe = out["roe_pct"]
-        de = out["debt_to_equity"]
-        if pe is not None and pe > 45:
-            flags.append(f"High P/E ({pe}x) — Valuation mehanga/stretched ho sakta hai")
-        elif pe is not None and pe <= 20:
-            flags.append(f"Reasonable/Low P/E ({pe}x)")
-        if pb is not None and pb < 1.2:
-            flags.append(f"Low P/B ({pb}x) — Par sirf low P/B se quality prove nahi hoti (ROE {roe or 'N/A'}% check karein)")
-        elif pb is not None and pb > 8.0:
-            flags.append(f"High P/B ({pb}x) — Price book value se kaafi upar")
-        if roe is not None and roe < 10.0:
-            flags.append(f"Kamzor ROE ({roe}% < 10%)")
-        if de is not None and de > 1.5:
-            flags.append(f"High Debt/Equity ({de}x) — Karz zyada hai (Bank/NBFC ko chhodkar savdhani rakhein)")
-        if not flags:
-            flags.append("Healthy valuation & return ratios")
-        out["health_flags"] = flags
-        out["valuation_note"] = flags[0]
-
-    with _CACHE_LOCK:
-        _FUND_CACHE[ticker] = (time.monotonic(), out)
     return out
