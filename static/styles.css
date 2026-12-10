@@ -1,0 +1,410 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+
+:root {
+  --bg-main: #060913;
+  --bg-card: rgba(15, 22, 38, 0.72);
+  --bg-card-elevated: rgba(20, 29, 49, 0.85);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-highlight: rgba(255, 255, 255, 0.11);
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-bull: #00d293;
+  --accent-bear: #fb4d6a;
+  --accent-gold: #fbbf24;
+  --accent-sky: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+
+.num-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== 3D AMBIENT AURORA BACKGROUND ==================== */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(0, 210, 147, 0.11), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 95% 20%, rgba(56, 189, 248, 0.08), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 5% 85%, rgba(168, 85, 247, 0.07), transparent 60%),
+    #060913;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(85px);
+  opacity: 0.38;
+  will-change: transform;
+}
+
+.aurora-orb-1 {
+  width: 460px;
+  height: 460px;
+  top: -120px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(0, 210, 147, 0.45), transparent 70%);
+  animation: orbFloat1 18s ease-in-out infinite alternate;
+}
+
+.aurora-orb-2 {
+  width: 420px;
+  height: 420px;
+  top: 22%;
+  right: -120px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.4), transparent 70%);
+  animation: orbFloat2 22s ease-in-out infinite alternate;
+}
+
+.aurora-orb-3 {
+  width: 380px;
+  height: 380px;
+  bottom: -110px;
+  left: 34%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.32), transparent 70%);
+  animation: orbFloat3 25s ease-in-out infinite alternate;
+}
+
+@keyframes orbFloat1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(70px, 50px, 0) scale(1.12); }
+}
+
+@keyframes orbFloat2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-80px, 65px, 0) scale(1.08); }
+}
+
+@keyframes orbFloat3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(60px, -55px, 0) scale(1.14); }
+}
+
+/* ==================== 3D GLASSMORPHISM SURFACES ==================== */
+.glass-card {
+  background: linear-gradient(165deg, rgba(22, 31, 52, 0.78) 0%, rgba(11, 16, 29, 0.86) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 14px 34px -10px rgba(2, 6, 23, 0.72),
+    0 4px 12px -2px rgba(2, 6, 23, 0.45);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+/* True GPU 3D Perspective Card with Mouse Tilt + Specular Sheen */
+.card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+    0 12px 28px -10px rgba(2, 6, 23, 0.78);
+  will-change: transform;
+  overflow: hidden;
+}
+
+.card-3d::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 15%),
+    rgba(255, 255, 255, 0.085),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card-3d:hover {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, -4px, 10px);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 44px -14px rgba(2, 6, 23, 0.9),
+    0 0 24px -8px rgba(0, 210, 147, 0.18);
+}
+
+.card-3d:hover::before {
+  opacity: 1;
+}
+
+.card-3d-bull {
+  border-color: rgba(0, 210, 147, 0.28) !important;
+}
+.card-3d-bull:hover {
+  border-color: rgba(0, 210, 147, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 44px -14px rgba(2, 6, 23, 0.9),
+    0 0 26px -6px rgba(0, 210, 147, 0.24) !important;
+}
+
+.card-3d-bear {
+  border-color: rgba(251, 77, 106, 0.28) !important;
+}
+.card-3d-bear:hover {
+  border-color: rgba(251, 77, 106, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 44px -14px rgba(2, 6, 23, 0.9),
+    0 0 26px -6px rgba(251, 77, 106, 0.22) !important;
+}
+
+.card-3d-gold {
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+.card-3d-gold:hover {
+  border-color: rgba(251, 191, 36, 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 44px -14px rgba(2, 6, 23, 0.9),
+    0 0 26px -6px rgba(251, 191, 36, 0.22) !important;
+}
+
+.card-3d-sky {
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+.card-3d-sky:hover {
+  border-color: rgba(56, 189, 248, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 44px -14px rgba(2, 6, 23, 0.9),
+    0 0 26px -6px rgba(56, 189, 248, 0.22) !important;
+}
+
+.hero-glow-bull {
+  border: 1px solid rgba(0, 210, 147, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 20px 45px -15px rgba(0, 210, 147, 0.16),
+    0 12px 32px -10px rgba(2, 6, 23, 0.85);
+}
+
+.hero-glow-bear {
+  border: 1px solid rgba(251, 77, 106, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 20px 45px -15px rgba(251, 77, 106, 0.16),
+    0 12px 32px -10px rgba(2, 6, 23, 0.85);
+}
+
+/* ==================== ANIMATED RADIAL SCORE RINGS ==================== */
+.score-ring-svg {
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 6px rgba(0, 210, 147, 0.25));
+}
+
+.score-ring-track {
+  stroke: rgba(148, 163, 184, 0.16);
+}
+
+.score-ring-fill {
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==================== STAGGERED ENTRANCE & MOTION ==================== */
+@keyframes fadeUpIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.fade-up {
+  animation: fadeUpIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-up-d1 { animation-delay: 0.04s; }
+.fade-up-d2 { animation-delay: 0.08s; }
+.fade-up-d3 { animation-delay: 0.12s; }
+.fade-up-d4 { animation-delay: 0.16s; }
+
+/* ==================== 3D ORBITAL DEEP SCAN RADAR OVERLAY ==================== */
+.radar-stage {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  perspective: 900px;
+}
+
+.radar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+}
+
+.radar-ring-1 {
+  border-top-color: #00d293;
+  border-right-color: rgba(0, 210, 147, 0.35);
+  animation: radarSpin3d1 2.2s linear infinite;
+}
+
+.radar-ring-2 {
+  inset: 14px;
+  border-bottom-color: #38bdf8;
+  border-left-color: rgba(56, 189, 248, 0.4);
+  animation: radarSpin3d2 1.7s linear infinite reverse;
+}
+
+.radar-ring-3 {
+  inset: 28px;
+  border-top-color: #fbbf24;
+  border-left-color: rgba(251, 191, 36, 0.35);
+  animation: radarSpinFlat 1.25s linear infinite;
+}
+
+.radar-core {
+  position: absolute;
+  inset: 46px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(0, 210, 147, 0.32), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(0, 210, 147, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 28px rgba(0, 210, 147, 0.4);
+  animation: orbitPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes radarSpin3d1 {
+  0% { transform: rotateX(55deg) rotateY(18deg) rotateZ(0deg); }
+  100% { transform: rotateX(55deg) rotateY(18deg) rotateZ(360deg); }
+}
+
+@keyframes radarSpin3d2 {
+  0% { transform: rotateX(-50deg) rotateY(22deg) rotateZ(0deg); }
+  100% { transform: rotateX(-50deg) rotateY(22deg) rotateZ(360deg); }
+}
+
+@keyframes radarSpinFlat {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbitPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(0, 210, 147, 0.35); }
+  50% { transform: scale(1.08); box-shadow: 0 0 36px rgba(0, 210, 147, 0.65); }
+}
+
+/* ==================== NAV TABS & TICKER TAPE ==================== */
+.tab-btn {
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+.tab-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(148, 163, 184, 0.32);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #00d293 0%, #10b981 100%) !important;
+  color: #04130f !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  font-weight: 800;
+  box-shadow: 0 6px 20px -4px rgba(0, 210, 147, 0.45);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  display: inline-block;
+  animation: pulseGlow 1.6s infinite;
+}
+
+@keyframes pulseGlow {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.38); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Live Scrolling Stock Market Ticker Tape */
+.ticker-tape-wrap {
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  background: rgba(6, 9, 19, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.ticker-tape-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 0.38rem 0;
+  animation: tickerScroll 48s linear infinite;
+}
+
+.ticker-tape-wrap:hover .ticker-tape-track {
+  animation-play-state: paused;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.modal-scroll::-webkit-scrollbar,
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 9, 19, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.85);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-orb, .radar-ring, .radar-core, .ticker-tape-track, .fade-up, .pulse-dot {
+    animation: none !important;
+  }
+  .card-3d:hover {
+    transform: none !important;
+  }
+}
