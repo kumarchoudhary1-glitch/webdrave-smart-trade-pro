@@ -1,22 +1,135 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en-IN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0e14" />
-  <title>WebDrave Smart Trade Pro — Live NSE Share Market Terminal</title>
+  <title>Floworx Smart Trade Pro — Live NSE Share Market Terminal &amp; Screener</title>
+  <meta name="description" content="Floworx Smart Trade Pro is an automated Indian NSE stock market terminal offering live equity screening across 120+ shares, intraday momentum setups, Nifty &amp; Bank Nifty option chain PCR/Max Pain, and multi-factor fundamental &amp; technical audits." />
+  <meta name="keywords" content="Floworx Smart Trade Pro, NSE live stock screener, Nifty 50 option chain PCR, Bank Nifty option analysis, Indian stock market intraday scanner, NSE technical fundamental audit, GIFT Nifty live, NSE F&O screener" />
+  <meta name="author" content="Floworx" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="{{ site_url }}/" />
+  <link rel="alternate" hreflang="en-IN" href="{{ site_url }}/" />
+  <link rel="alternate" hreflang="hi-IN" href="{{ site_url }}/" />
+  <link rel="alternate" hreflang="x-default" href="{{ site_url }}/" />
+
+  <!-- India GEO Optimization -->
+  <meta name="geo.region" content="IN" />
+  <meta name="geo.placename" content="Mumbai, Maharashtra, India" />
+  <meta name="geo.position" content="19.0760;72.8777" />
+  <meta name="ICBM" content="19.0760, 72.8777" />
+
+  <!-- Open Graph & Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Floworx Smart Trade Pro" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:title" content="Floworx Smart Trade Pro — Live NSE Market Terminal &amp; Multi-Factor Screener" />
+  <meta property="og:description" content="Real-time NSE equity scanner (120+ shares), intraday momentum setups, Nifty/Bank Nifty Option Chain PCR &amp; Max Pain, and multi-factor technical + fundamental audit." />
+  <meta property="og:url" content="{{ site_url }}/" />
+  <meta property="og:image" content="{{ site_url }}/static/floworx-logo.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Floworx Smart Trade Pro — Live NSE Share Market Terminal" />
+  <meta name="twitter:description" content="Automated NSE technical &amp; fundamental stock screening, intraday momentum desk, and derivatives option chain insights for India." />
+  <meta name="twitter:image" content="{{ site_url }}/static/floworx-logo.png" />
+
+  {% if adsense_client_id %}
+  <meta name="google-adsense-account" content="{{ adsense_client_id }}" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client_id }}" crossorigin="anonymous"></script>
+  {% endif %}
+
+  <!-- Structured Data (SEO + GEO AI Search Optimization) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "Floworx",
+        "url": "{{ site_url }}/",
+        "logo": "{{ site_url }}/static/floworx-logo.png",
+        "areaServed": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Floworx Smart Trade Pro",
+        "url": "{{ site_url }}/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web, Windows",
+        "inLanguage": ["en-IN", "hi-IN"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        },
+        "description": "Live NSE equity &amp; derivatives analytics terminal scanning 120+ Indian shares with multi-timeframe EMAs, VWAP, RSI, ADX, Option Chain PCR, Max Pain, and Screener corporate fundamentals."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What does Floworx Smart Trade Pro analyze on NSE stocks?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Floworx Smart Trade Pro evaluates 120+ NSE stocks across Daily, 1-Hour, and 15-Minute timeframes using 200/50/20/9 EMA alignment, VWAP, RSI(14), ADX(14) trend strength, volume surge ratio, NSE Option Chain PCR & Max Pain, and Screener valuation ratios (P/E, Book Value, P/B, ROE, ROCE, Debt-to-Equity, and Delivery percentage)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Floworx Smart Trade Pro provide SEBI-registered investment advice?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Floworx Smart Trade Pro is an automated analytics and screening software tool for educational and informational study only. It is not a SEBI-registered investment advisor or research analyst. Always consult a SEBI-registered financial advisor before buying or selling securities."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon-192.png" />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    #floworx-boot-splash {
+      position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: radial-gradient(circle at 50% 35%, #0c172b 0%, #060913 70%);
+      color: #f8fafc; font-family: system-ui, -apple-system, sans-serif;
+      transition: opacity 0.35s ease;
+    }
+    .fx-spin {
+      width: 34px; height: 34px; border-radius: 9999px;
+      border: 3px solid rgba(56,189,248,0.2); border-top-color: #00d293;
+      animation: fxSpin 0.8s linear infinite;
+    }
+    @keyframes fxSpin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div id="floworx-boot-splash">
+    <img src="/static/floworx-logo.png" alt="Floworx Logo" style="width:64px;height:64px;border-radius:16px;border:1px solid rgba(255,255,255,0.15);" />
+    <div style="font-weight:800;font-size:18px;letter-spacing:-0.02em;">Floworx Smart Trade Pro</div>
+    <div class="fx-spin"></div>
+    <div style="font-size:12px;color:#94a3b8;">Connecting to Live NSE Market Terminal...</div>
+  </div>
+  <script>setTimeout(function(){var e=document.getElementById('floworx-boot-splash');if(e)e.style.display='none';},10000);</script>
 
-  <!-- Ambient 3D Aurora Background -->
+  <!-- Ambient 3D Aurora + Interactive Perspective Grid Canvas -->
   <div class="aurora-bg" aria-hidden="true">
     <div class="aurora-orb aurora-orb-1"></div>
     <div class="aurora-orb aurora-orb-2"></div>
     <div class="aurora-orb aurora-orb-3"></div>
+    <canvas id="bg-3d-canvas"></canvas>
   </div>
 
   <!-- Live Scrolling Share Market Ticker Tape -->
@@ -31,12 +144,12 @@
     <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-black border border-white/15 flex items-center justify-center overflow-hidden shadow-lg shadow-black/60 shrink-0 p-1">
-          <img src="/static/webdrave-logo.png" alt="WebDrave Logo" class="w-full h-full object-contain" />
+          <img src="/static/floworx-logo.png" alt="Floworx Logo" class="w-full h-full object-contain" />
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
-              WebDrave Smart Trade Pro
+              Floworx Smart Trade Pro
             </h1>
             <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               LIVE NSE TERMINAL
@@ -489,16 +602,58 @@
 
   </main>
 
+  <!-- ==================== SEO / GEO MARKET OVERVIEW, FAQ & PARTNER EXECUTION ==================== -->
+  <section id="market-guide-seo" class="max-w-[1400px] mx-auto px-4 pt-2 space-y-5">
+    <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Platform Architecture &amp; Indian Market Coverage</span>
+          <h2 class="text-base sm:text-lg font-black text-white mt-0.5">About Floworx Smart Trade Pro — NSE Quantitative &amp; Fundamental Terminal</h2>
+        </div>
+        {% if partner_demat_url %}
+        <a href="{{ partner_demat_url }}" target="_blank" rel="noopener noreferrer sponsored"
+          class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition shadow-md">
+          Open Demat Account via {{ partner_broker_name }} &rarr;
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed text-slate-300">
+        <div class="p-4 rounded-xl bg-slate-950/65 border border-white/5 space-y-1.5">
+          <h3 class="font-bold text-white text-sm">NSE Multi-Factor Screening</h3>
+          <p>Automated screening across Nifty 50, Nifty Next 50, F&amp;O equities, and sub-₹250 small-cap counters using Daily 200/50 EMA, 1-Hour 20 EMA, 15m VWAP, RSI(14), ADX(14), and volume breakout confirmation.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-950/65 border border-white/5 space-y-1.5">
+          <h3 class="font-bold text-white text-sm">Option Chain &amp; Derivatives Context</h3>
+          <p>Tracks live Nifty 50, Bank Nifty, and F&amp;O stock option chains including Put-Call Ratio (PCR), Max Pain, highest Call Resistance / Put Support Open Interest walls, and ITM/ATM strike mapping.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-950/65 border border-white/5 space-y-1.5">
+          <h3 class="font-bold text-white text-sm">Corporate Valuation &amp; Anti-Trap Gates</h3>
+          <p>Combines Screener corporate ratios (Stock P/E vs Sector P/E, Book Value, P/B, ROE, ROCE, Debt-to-Equity, Delivery %) with automated risk filters blocking circuit freezes, low-ADX sideways chop, and extended spikes.</p>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-white/10">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Direct NSE Equity Audit Directory</div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          {% for tkr in ["RELIANCE", "TCS", "HDFCBANK", "ICICIBANK", "SBIN", "INFY", "BHARTIARTL", "LT", "ITC", "IRCTC", "BEL", "NATIONALUM", "HINDALCO", "TATASTEEL", "ONGC"] %}
+          <a href="/stock/{{ tkr }}" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/10 text-slate-300 hover:text-white transition num-mono">{{ tkr }} Audit</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ==================== SEBI & FINANCIAL DISCLAIMER FOOTER (HINDI & ENGLISH) ==================== -->
-  <footer id="sebi-disclaimer-footer" class="max-w-[1400px] mx-auto px-4 pt-2 pb-8 mt-4">
+  <footer id="sebi-disclaimer-footer" class="max-w-[1400px] mx-auto px-4 pt-3 pb-8 mt-2">
     <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/30 bg-slate-950/80 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div class="flex items-center gap-2.5">
-          <img src="/static/webdrave-logo.png" alt="WebDrave" class="w-7 h-7 rounded-lg bg-black p-1 border border-white/15 object-contain" />
+          <img src="/static/floworx-logo.png" alt="Floworx" class="w-7 h-7 rounded-lg bg-black p-1 border border-white/15 object-contain" />
           <div>
             <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[10px] font-black tracking-wider text-amber-300">DISCLAIMER</span>
             <span class="text-xs sm:text-sm font-black tracking-wide text-amber-300">SEBI &amp; Financial Risk Disclaimer (अस्वीकरण / महत्वपूर्ण चेतावनी)</span>
-            <p class="text-[11px] text-slate-400">WebDrave Smart Trade Pro • Market Data Analytics &amp; Screening Tool</p>
+            <p class="text-[11px] text-slate-400">Floworx Smart Trade Pro • Market Data Analytics &amp; Screening Tool</p>
           </div>
         </div>
         <span id="live-sync-stamp" class="text-[11px] font-semibold text-slate-400 num-mono">Live Synced</span>
@@ -508,16 +663,27 @@
         <div class="p-3.5 rounded-xl bg-slate-900/70 border border-white/5 space-y-1.5">
           <div class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">Hindi Notice (हिंदी में सूचना)</div>
           <p class="text-slate-300">
-            <strong>WebDrave Smart Trade Pro</strong> केवल लाइव मार्केट डेटा और टेक्निकल एनालिसिस दिखाने वाला एक ऑटोमेटेड टूल है। हम <strong>SEBI-रजिस्टर्ड निवेश सलाहकार (SEBI Registered Investment Advisor / Research Analyst) नहीं हैं</strong> और न ही किसी शेयर, कॉल/पुट (CE/PE) या ट्रेड में निवेश करने की कोई सलाह या गारंटी देते हैं। शेयर बाज़ार जोखिम के अधीन है — किसी भी खरीद या बिक्री (Buy/Sell) से पहले कृपया अपने <strong>प्रमाणित वित्तीय सलाहकार (Financial Advisor)</strong> से सलाह जरूर लें।
+            <strong>Floworx Smart Trade Pro</strong> केवल लाइव मार्केट डेटा और टेक्निकल एनालिसिस दिखाने वाला एक ऑटोमेटेड टूल है। हम <strong>SEBI-रजिस्टर्ड निवेश सलाहकार (SEBI Registered Investment Advisor / Research Analyst) नहीं हैं</strong> और न ही किसी शेयर, कॉल/पुट (CE/PE) या ट्रेड में निवेश करने की कोई सलाह या गारंटी देते हैं। शेयर बाज़ार जोखिम के अधीन है — किसी भी खरीद या बिक्री (Buy/Sell) से पहले कृपया अपने <strong>प्रमाणित वित्तीय सलाहकार (Financial Advisor)</strong> से सलाह जरूर लें।
           </p>
         </div>
 
         <div class="p-3.5 rounded-xl bg-slate-900/70 border border-white/5 space-y-1.5">
           <div class="text-[11px] font-extrabold text-sky-300 uppercase tracking-wider">English Disclaimer</div>
           <p class="text-slate-300">
-            <strong>WebDrave Smart Trade Pro</strong> is an automated market-data and technical screening tool for informational purposes only. We are <strong>NOT SEBI-registered investment advisors or research analysts</strong>, and we do not provide any buy/sell recommendations, tips, or profit guarantees. Stock market and F&amp;O trading involves high financial risk — please consult your <strong>SEBI-registered / certified financial advisor</strong> before making any buy or sell decision.
+            <strong>Floworx Smart Trade Pro</strong> is an automated market-data and technical screening tool for informational purposes only. We are <strong>NOT SEBI-registered investment advisors or research analysts</strong>, and we do not provide any buy/sell recommendations, tips, or profit guarantees. Stock market and F&amp;O trading involves high financial risk — please consult your <strong>SEBI-registered / certified financial advisor</strong> before making any buy or sell decision.
           </p>
         </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10 text-[11px] text-slate-400">
+        <span>&copy; 2026 Floworx Smart Trade Pro (India • NSE Analytics)</span>
+        <nav class="flex flex-wrap items-center gap-4">
+          <a href="/about" class="hover:text-white transition">About Methodology</a>
+          <a href="/privacy-policy" class="hover:text-white transition">Privacy Policy</a>
+          <a href="/terms" class="hover:text-white transition">Terms &amp; SEBI Compliance</a>
+          <a href="/sitemap.xml" class="hover:text-white transition">Sitemap</a>
+          <a href="/llms.txt" class="hover:text-white transition">AI Index (llms.txt)</a>
+        </nav>
       </div>
     </div>
   </footer>
@@ -602,7 +768,7 @@
       </div>
 
       <div>
-        <div class="text-[11px] font-black uppercase tracking-widest text-sky-400">WebDrave Smart Trade Pro Engine</div>
+        <div class="text-[11px] font-black uppercase tracking-widest text-sky-400">Floworx Smart Trade Pro Engine</div>
         <h3 class="text-lg sm:text-xl font-black text-white mt-1">3-Stage Full Deep Scan Running...</h3>
         <p class="text-xs text-slate-400 mt-1" id="deep-scan-subtitle">120 NSE stocks, fundamentals, institutional delivery aur option chain verify ho raha hai...</p>
       </div>
